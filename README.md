@@ -16,7 +16,10 @@
 | 8 | Flink 操作 | [Flink](./docs/08-Flink操作.md) | [08-Flink操作](./code/08-Flink操作/) |
 | 9 | 进阶主题 | [进阶主题](./docs/09-进阶主题.md) | - |
 | 10 | 最佳实践 | [最佳实践](./docs/10-最佳实践.md) | - |
-| 11 | 系统集成 | [系统集成](./docs/11-系统集成.md) | - |
+| 11 | 系统集成 - 查询引擎 | [查询引擎](./docs/11-系统集成-查询引擎.md) | - |
+| 12 | 系统集成 - 数据写入 | [数据写入](./docs/12-系统集成-数据写入.md) | - |
+| 13 | 系统集成 - OLAP引擎 | [OLAP引擎](./docs/13-系统集成-OLAP引擎.md) | - |
+| 14 | 系统集成 - 数据建模 | [数据建模](./docs/14-系统集成-数据建模.md) | - |
 
 ---
 
@@ -50,8 +53,8 @@ source /path/to/code/05-SparkSQL操作/iceberg-spark.sql
 
 ```
 iceberg-docs/
-├── README.md                         # 本文件
-├── docs/                             # 文档目录 (11章)
+├── README.md                              # 本文件
+├── docs/                                  # 文档目录 (14章)
 │   ├── 01-基础入门.md
 │   ├── 02-核心原理.md
 │   ├── 03-架构设计.md
@@ -62,18 +65,21 @@ iceberg-docs/
 │   ├── 08-Flink操作.md
 │   ├── 09-进阶主题.md
 │   ├── 10-最佳实践.md
-│   └── 11-系统集成.md
-└── code/                             # 代码目录 (与章节对应)
+│   ├── 11-系统集成-查询引擎.md
+│   ├── 12-系统集成-数据写入.md
+│   ├── 13-系统集成-OLAP引擎.md
+│   └── 14-系统集成-数据建模.md
+└── code/                                  # 代码目录 (与章节对应)
     ├── 04-环境搭建/
-    │   └── docker-compose.yml        # Docker 环境配置
+    │   └── docker-compose.yml
     ├── 05-SparkSQL操作/
-    │   └── iceberg-spark.sql         # Spark SQL 脚本
+    │   └── iceberg-spark.sql
     ├── 06-JavaAPI操作/
-    │   └── IcebergExamples.java     # Java API 示例
+    │   └── IcebergExamples.java
     ├── 07-Python操作/
-    │   └── iceberg_examples.py       # Python 示例
+    │   └── iceberg_examples.py
     └── 08-Flink操作/
-        └── IcebergFlinkExamples.java # Flink 示例
+        └── IcebergFlinkExamples.java
 ```
 
 ---
@@ -94,8 +100,8 @@ iceberg-docs/
 
 ### 第1-3章：理论基础
 - 核心概念、与 Delta Lake/Hive 对比
-- 隐藏分区、快照机制、ACID 事务、时间旅行
-- 分层架构、元数据结构、Catalog 集成
+- 隐藏分区、快照机制、ACID 事务、时间旅行（详细原理图）
+- 分层架构，元数据结构、Catalog 集成（详细架构图）
 
 ### 第4章：环境搭建
 - Docker Compose 一键部署
@@ -114,11 +120,11 @@ iceberg-docs/
 - 表设计、写入优化、查询优化
 - 监控与运维
 
-### 第11章：系统集成
-- ClickHouse、Apache Doris
-- Presto、Trino
-- AWS Athena、Databricks
-- DBT
+### 第11-14章：系统集成
+- **查询引擎**: Presto、Trino、Athena、Databricks
+- **数据写入**: Flink、Spark Streaming、Kafka Connect
+- **OLAP引擎**: Apache Doris、ClickHouse、StarRocks
+- **数据建模**: DBT
 
 ---
 
