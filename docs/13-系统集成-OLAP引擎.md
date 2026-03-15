@@ -156,7 +156,110 @@ ENGINE = Iceberg(
 ORDER BY (order_id, order_date);
 ```
 
-### 13.2.3 查询
+### 13.2.3 ClickHouse 读取 GCS Parquet 文件
+
+ClickHouse 支持通过 S3 表引擎读取 Iceberg 数据，GCS 支持 S3 兼容 API。
+
+#### 方案一：使用 S3 表引擎（通过 S3 兼容接口连接 GCS）
+
+```sql
+-- 13.2.3.1 创建 GCS (通过 S3 兼容接口) 的 Iceberg 表
+CREATE TABLE iceberg_gcs_table
+ENGINE = S3(
+    's3://your-bucket/path/to/table/metadata/*.json',
+    'JSONEachRow'
+)
+SETTINGS 
+    format = 'Iceberg',
+    -- GCS 的 S3 兼容 endpoint
+    endpoint = 'https://storage.googleapis.com',
+    bucket = 'your-bucket',
+    -- 使用 GCS 的 HMAC 密钥或服务账号密钥
+    aws_access_key_id = 'GOOG1...',
+    aws_secret_access_key = 'your-secret-key';
+```
+
+#### 方案二：使用 Iceberg 表引擎（ClickHouse 23.3+，推荐）
+
+```sql
+-- 13.2.3.2 原生 GCS 支持（推荐）
+CREATE TABLE orders_iceberg_gcs
+ENGINE = Iceberg(
+    'gs://your-bucket/warehouse/db/orders',
+    'your-access-key',
+    'your-secret-key'
+)
+SETTINGS 
+    format = 'Iceberg';
+```
+
+#### GCS 配置步骤
+
+1. **获取 GCS 访问凭证**：
+   - 创建服务账号，授予 Storage Object Reader 权限
+   - 下载 JSON 密钥或创建 HMAC 密钥
+
+2. **配置 ClickHouse**（推荐使用配置文件）：
+
+```xml
+<!-- /etc/clickhouse/config.d/storage.xml -->
+<clickhouse>
+    <storage_configuration>
+        <disks>
+            <gcs>
+                <type>object_storage</type>
+                <object_storage_type>google</object_storage_type>
+                <service_account_key_file>/path/to/key.json</service_account_key_file>
+            </gcs>
+        </disks>
+    </storage_configuration>
+</clickhouse>
+```
+
+3. **创建 Iceberg 表**：
+
+```sql
+-- 使用 GCS 原生协议
+CREATE TABLE my_iceberg_table
+(
+    id Int64,
+    name String,
+    created_at DateTime
+)
+ENGINE = Iceberg(
+    'gs://my-bucket/iceberg/warehouse/db/table',
+    'my-project'
+)
+ORDER BY (id);
+```
+
+#### 读取 GCS 中的 Parquet 文件完整示例
+
+```sql
+-- 1. 定义 GCS 连接参数
+SETTINGS 
+    format = 'Iceberg',
+    aws_access_key_id = 'YOUR_GCS_ACCESS_KEY',
+    aws_secret_access_key = 'YOUR_GCS_SECRET_KEY',
+    endpoint = 'https://storage.googleapis.com';
+
+-- 2. 创建表（指向 GCS 中的 Parquet 文件路径）
+CREATE TABLE gcs_parquet_data
+ENGINE = S3(
+    's3://my-bucket/data/users/*.parquet',
+    'Parquet'
+)
+SETTINGS 
+    bucket = 'my-bucket',
+    endpoint = 'https://storage.googleapis.com',
+    aws_access_key_id = 'YOUR_GCS_ACCESS_KEY',
+    aws_secret_access_key = 'YOUR_GCS_SECRET_KEY';
+
+-- 3. 查询数据
+SELECT * FROM gcs_parquet_data LIMIT 100;
+```
+
+### 13.2.4 查询
 
 ```sql
 -- 基本查询
