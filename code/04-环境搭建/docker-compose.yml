@@ -1,0 +1,142 @@
+# Apache Iceberg 完整环境 - Docker Compose
+# 启动命令: docker-compose up -d
+# 停止命令: docker-compose down
+
+version: '3.8'
+
+services:
+  # Spark Master
+  spark-master:
+    image: bitnami/spark:3.4
+    container_name: iceberg-spark-master
+    hostname: spark-master
+    environment:
+      - SPARK_MODE=master
+      - SPARK_RPC_AUTHENTICATION_ENABLED=no
+      - SPARK_RPC_ENCRYPTION_ENABLED=no
+      - SPARK_LOCAL_STORAGE_ENCRYPTION_ENABLED=no
+      - SPARK_SSL_ENABLED=no
+      - SPARK_WEB_WEBSERVER_PORT=8080
+    ports:
+      - "8080:8080"
+      - "7077:7077"
+      - "4040:4040"
+    volumes:
+      - ./warehouse:/warehouse
+      - ./data:/data
+    networks:
+      - iceberg-net
+
+  # Spark Worker
+  spark-worker-1:
+    image: bitnami/spark:3.4
+    container_name: iceberg-spark-worker-1
+    hostname: spark-worker-1
+    environment:
+      - SPARK_MODE=worker
+      - SPARK_MASTER_URL=spark://spark-master:7077
+      - SPARK_WORKER_MEMORY=4G
+      - SPARK_WORKER_CORES=2
+    depends_on:
+      - spark-master
+    volumes:
+      - ./warehouse:/warehouse
+      - ./data:/data
+    networks:
+      - iceberg-net
+
+  # Hive Metastore
+  hive-metastore:
+    image: bde2020/hive:3.1.2-metastore
+    container_name: iceberg-hive-metastore
+    hostname: hive-metastore
+    environment:
+      - HMS_DB=metastore_db
+      - HMS_DRIVER=org.postgresql.Driver
+      - HMS_JDBC_URL=jdbc:postgresql://hive-db:5432/metastore
+      - HMS_JDBC_USER=hive
+      - HMS_JDBC_PASSWORD=hive
+      - METASTORE_SERVER_PORT=9083
+    ports:
+      - "9083:9083"
+    depends_on:
+      - hive-db
+    volumes:
+      - ./warehouse:/warehouse
+    networks:
+      - iceberg-net
+
+  # PostgreSQL
+  hive-db:
+    image: postgres:13
+    container_name: iceberg-hive-db
+    hostname: hive-db
+    environment:
+      - POSTGRES_DB=metastore
+      - POSTGRES_USER=hive
+      - POSTGRES_PASSWORD=hive
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - iceberg-net
+
+  # MinIO
+  minio:
+    image: minio/minio:latest
+    container_name: iceberg-minio
+    hostname: minio
+    command: server /data --console-address ":9001"
+    environment:
+      - MINIO_ROOT_USER=minioadmin
+      - MINIO_ROOT_PASSWORD=minioadmin
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio-data:/data
+    networks:
+      - iceberg-net
+
+  # Nessie
+  nessie:
+    image: projectnessie/nessie:latest
+    container_name: iceberg-nessie
+    hostname: nessie
+    environment:
+      - QUARKUS_HTTP_PORT=19120
+    ports:
+      - "19120:19120"
+    networks:
+      - iceberg-net
+
+networks:
+  iceberg-net:
+    driver: bridge
+
+volumes:
+  postgres-data:
+  minio-data:
+
+---
+
+# 使用说明
+
+# 1. 启动环境
+cd code/04-环境搭建
+docker-compose up -d
+
+# 2. 连接到 Spark
+docker exec -it iceberg-spark-master spark-sql \
+  --packages org.apache.iceberg:iceberg-spark3-runtime:1.4.2 \
+  --conf spark.sql.extensions=org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions \
+  --conf spark.sql.catalog.iceberg=org.apache.iceberg.spark.SparkCatalog \
+  --conf spark.sql.catalog.iceberg.type=hive \
+  --conf spark.sql.catalog.iceberg.uri=thrift://hive-metastore:9083
+
+# 3. 服务地址
+# - Spark Master UI: http://localhost:8080
+# - MinIO Console: http://localhost:9001 (minioadmin/minioadmin)
+# - Hive Metastore: localhost:9083
+# - Nessie: http://localhost:19120
